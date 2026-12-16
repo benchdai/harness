@@ -57,15 +57,16 @@ The MCP adapter auto-discovers your tools and maps them to Bench'd's interface.
 ### Optional AI-Memory-Book adapter
 
 Use a fresh Python 3.12 environment with SQLite FTS5. From this harness
-checkout, fetch the [pinned note policy](https://github.com/Afloat16/AI-Memory-Book/blob/8c3d4ea624ae8f1200cdfcda9416713450d9bbbd/benchmarks/benchd_adapter.py)
-and its SDK. The policy lives outside the provider's wheel.
+checkout, fetch the [pinned note policy](https://github.com/Afloat16/AI-Memory-Book/blob/23cc46f55faa228ea8d5fca94ec7df01918e599e/benchmarks/benchd_adapter.py)
+and its SDK. The thin Bench'd interface lives outside the provider's
+wheel. The underlying OrderedNotes implementation is part of the SDK.
 
 ```bash
 python -m pip install -e . click==8.5.1 pynacl==1.6.2 requests==2.34.2
 book=$(mktemp -d)
 git -C "$book" init -q
 git -C "$book" remote add origin https://github.com/Afloat16/AI-Memory-Book.git
-git -C "$book" fetch --depth=1 --filter=blob:none origin 8c3d4ea624ae8f1200cdfcda9416713450d9bbbd
+git -C "$book" fetch --depth=1 --filter=blob:none origin 23cc46f55faa228ea8d5fca94ec7df01918e599e
 git -C "$book" sparse-checkout set --no-cone '/LICENSE' '/src/memory_book/' '/benchmarks/__init__.py' '/benchmarks/benchd_adapter.py'
 git -C "$book" checkout --detach -q FETCH_HEAD
 export PYTHONPATH="$book:$book/src" MEMORY_BOOK_TEXT_BACKEND=python
@@ -80,7 +81,11 @@ done
 After installation these runs stay local and need no API key. Each item
 starts with a new in-memory database. The adapter stores only user turns
 in input order, ignores timestamps and metadata, and returns one excerpt
-or an abstention.
+or an abstention. The selected version is `0.14.0.dev1+notes.2`.
+It uses bounded lexical retrieval and English statement patterns for
+first-person queries about residence, employer, current media and named
+animals. A title change needs an adjacent completion naming the prior
+work. Unsupported wording can still yield a stale or missing answer.
 A recognized erase request clears **all notes** for that item, including
 unrelated notes. The harness still records full traces. The public tasks
 informed development. Inspect each manifest's `summary` and `traces`.
