@@ -2,13 +2,15 @@
 
 from typing import Optional
 
+from .ai_memory_book_adapter import AIMemoryBookAdapter
 from .base import BaseAdapter
 from .echo import EchoAdapter
 from .null import NullAdapter
 
-__all__ = ["BaseAdapter", "EchoAdapter", "NullAdapter", "get_adapter"]
+__all__ = ["BaseAdapter", "AIMemoryBookAdapter", "EchoAdapter", "NullAdapter", "get_adapter"]
 
 _BUILTIN_ADAPTERS: dict[str, type[BaseAdapter]] = {
+    "ai-memory-book": AIMemoryBookAdapter,
     "echo": EchoAdapter,
     "null": NullAdapter,
 }

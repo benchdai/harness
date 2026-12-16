@@ -46,12 +46,52 @@ The MCP adapter auto-discovers your tools and maps them to Bench'd's interface.
 
 | Adapter | System | Install |
 |---------|--------|---------|
+| `ai-memory-book` | Local user notes | [Optional source checkout](#optional-ai-memory-book-adapter) |
 | `mcp` | Any MCP server | Built-in |
 | `mem0-local` | Mem0 OSS | `pip install benchd-harness[mem0]` |
 | `langchain-memory` | LangChain | `pip install benchd-harness[langchain]` |
 | `llamaindex-memory` | LlamaIndex | `pip install benchd-harness[llamaindex]` |
 | `llm-baseline` | Raw LLM (no memory) | `pip install openai` |
 | `echo` | Test adapter | Built-in |
+
+### Optional AI-Memory-Book adapter
+
+Use a fresh Python 3.12 environment with SQLite FTS5. From this harness
+checkout, fetch the [pinned note policy](https://github.com/Afloat16/AI-Memory-Book/blob/23cc46f55faa228ea8d5fca94ec7df01918e599e/benchmarks/benchd_adapter.py)
+and its SDK. The thin Bench'd interface lives outside the provider's
+wheel. The underlying OrderedNotes implementation is part of the SDK.
+
+```bash
+python -m pip install -e . click==8.5.1 pynacl==1.6.2 requests==2.34.2
+book=$(mktemp -d)
+git -C "$book" init -q
+git -C "$book" remote add origin https://github.com/Afloat16/AI-Memory-Book.git
+git -C "$book" fetch --depth=1 --filter=blob:none origin 23cc46f55faa228ea8d5fca94ec7df01918e599e
+git -C "$book" sparse-checkout set --no-cone '/LICENSE' '/src/memory_book/' '/benchmarks/__init__.py' '/benchmarks/benchd_adapter.py'
+git -C "$book" checkout --detach -q FETCH_HEAD
+export PYTHONPATH="$book:$book/src" MEMORY_BOOK_TEXT_BACKEND=python
+benchd adapter validate ai-memory-book
+out=$(mktemp -d)
+for task in knowledge-retrieval-v1 knowledge-scale-v1 reliability-v1; do
+    benchd run -a ai-memory-book -b "$task" --no-judge --out "$out/$task"
+    benchd verify "$out/$task"/*/manifest.signed.json
+done
+```
+
+After installation these runs stay local and need no API key. Each item
+starts with a new in-memory database. The adapter stores only user turns
+in input order, ignores timestamps and metadata, and returns one excerpt
+or an abstention. The selected version is `0.14.0.dev1+notes.2`.
+It uses bounded lexical retrieval and English statement patterns for
+first-person queries about residence, employer, current media and named
+animals. A title change needs an adjacent completion naming the prior
+work. Unsupported wording can still yield a stale or missing answer.
+A recognized erase request clears **all notes** for that item, including
+unrelated notes. The harness still records full traces. The public tasks
+informed development. Inspect each manifest's `summary` and `traces`.
+The current aggregator leaves both overall scores null for these tasks.
+If `benchd verify` shows unknown labels, see `manifest.system.name` and
+`manifest.benchmark.slug` in the signed file.
 
 ## Writing a Custom Adapter
 
